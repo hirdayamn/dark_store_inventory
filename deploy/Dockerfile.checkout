@@ -1,0 +1,13 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+ENV PYTHONPATH=/app:/app/services
+ENV SERVICE_NAME=checkout
+
+RUN pip install --no-cache-dir fastapi uvicorn sqlalchemy asyncpg redis pydantic-settings
+
+COPY services/pkg ./services/pkg
+COPY services/checkout/app ./services/checkout/app
+
+EXPOSE 8000
+CMD ["uvicorn", "services.checkout.app.main:app", "--host", "0.0.0.0", "--port", "8000"]

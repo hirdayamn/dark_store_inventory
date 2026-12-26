@@ -1,0 +1,102 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: blinkut
+      POSTGRES_PASSWORD: blinkut
+      POSTGRES_DB: blinkut
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --save "" --appendonly no
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.gateway
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONPATH=/app:/app/services
+      - SERVICE_NAME=gateway
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  catalog:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.catalog
+    ports:
+      - "8001:8000"
+    environment:
+      - PYTHONPATH=/app:/app/services
+      - SERVICE_NAME=catalog
+    depends_on:
+      - postgres
+      - redis
+    restart: unless-stopped
+
+  inventory:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.inventory
+    ports:
+      - "8002:8000"
+    environment:
+      - PYTHONPATH=/app:/app/services
+      - SERVICE_NAME=inventory
+    depends_on:
+      - postgres
+      - redis
+    restart: unless-stopped
+
+  checkout:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.checkout
+    ports:
+      - "8003:8000"
+    environment:
+      - PYTHONPATH=/app:/app/services
+      - SERVICE_NAME=checkout
+    depends_on:
+      - postgres
+      - redis
+    restart: unless-stopped
+
+  payment:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.payment
+    ports:
+      - "8004:8000"
+    environment:
+      - PYTHONPATH=/app:/app/services
+      - SERVICE_NAME=payment
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  notification:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.notification
+    ports:
+      - "8005:8000"
+    environment:
+      - PYTHONPATH=/app:/app/services
+      - SERVICE_NAME=notification
+      - EVAL_MODE=1
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

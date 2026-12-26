@@ -1,0 +1,184 @@
+openapi: 3.0.3
+info:
+  title: Blinkut Core API
+  version: 0.1.0
+  description: |
+    Order/inventory core for flash-sale traffic. Zero oversell, idempotent checkout,
+    event-driven read model, and spike protection.
+servers:
+  - url: http://localhost:8000
+    description: Gateway (local dev)
+paths:
+  /api/stores/{storeId}/products:
+    get:
+      summary: List products + available stock for a store (read model)
+      operationId: catalogListProducts
+      parameters:
+        - in: path
+          name: storeId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Product list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  store_id:
+                    type: string
+                  products:
+                    type: array
+                    items:
+                      type: object
+  /api/cart/reserve:
+    post:
+      summary: Reserve stock (atomic decrement; 409 when sold out, 429 when load shed)
+      operationId: inventoryReserve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [store_id, product_id, qty]
+              properties:
+                store_id:
+                  type: string
+                product_id:
+                  type: string
+                qty:
+                  type: integer
+                  minimum: 1
+      responses:
+        "200":
+          description: Reservation created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reservation_id:
+                    type: string
+        "409":
+          description: Sold out
+        "429":
+          description: Load shed — retry after
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+  /api/checkout:
+    post:
+      summary: Checkout saga (reserve -> payment -> confirm). Idempotent via Idempotency-Key.
+      operationId: checkoutCreate
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reservation_id]
+              properties:
+                reservation_id:
+                  type: string
+      responses:
+        "200":
+          description: Order created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string
+  /api/payments/webhook:
+    post:
+      summary: Signed payment webhook from mock provider
+      operationId: paymentWebhook
+      parameters:
+        - in: header
+          name: X-Signature
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Webhook accepted
+  /api/orders/{id}:
+    get:
+      summary: Get order status
+      operationId: checkoutGetOrder
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Order status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string
+  /api/eval/setup:
+    post:
+      summary: Seed stock + users (EVAL_MODE=1 only)
+      operationId: evalSetup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [store_id, product_id, stock, users]
+              properties:
+                store_id:
+                  type: string
+                product_id:
+                  type: string
+                stock:
+                  type: integer
+                users:
+                  type: array
+                  items:
+                    type: object
+      responses:
+        "200":
+          description: Seeded users with tokens
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        token:
+                          type: string

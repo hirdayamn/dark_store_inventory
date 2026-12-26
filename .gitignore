@@ -1,0 +1,36 @@
+# ── macOS ──────────────────────────────────────────────────────────────
+.DS_Store
+
+# ── Python ─────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+.env
+! .env.example
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# ── Redis runtime artifacts ────────────────────────────────────────────
+dump.rdb
+appendonly.aof
+
+# ── Claude Code / session artifacts ────────────────────────────────────
+.claude/
+
+# ── IDE / editor ───────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ── OS ─────────────────────────────────────────────────────────────────
+Thumbs.db
+ehthumbs.db

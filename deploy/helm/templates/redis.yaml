@@ -1,0 +1,47 @@
+{{- if .Values.redis.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "blinkut.fullname" . }}-redis
+  labels:
+    {{- include "blinkut.labels" . }}
+    app: redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+      {{ include "blinkut.selectorLabels" . }}
+  template:
+    metadata:
+      labels:
+        app: redis
+        {{ include "blinkut.selectorLabels" . }}
+    spec:
+      containers:
+        - name: redis
+          image: "{{ .Values.redis.image.repository }}:{{ .Values.redis.image.tag }}"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          command: {{ toYaml .Values.redis.command | nindent 12 }}
+          ports:
+            - containerPort: 6379
+          {{- if .Values.redis.resources }}
+          resources:
+            {{- toYaml .Values.redis.resources | nindent 12 }}
+          {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "blinkut.fullname" . }}-redis
+  labels:
+    {{- include "blinkut.labels" . }}
+    app: redis
+spec:
+  type: ClusterIP
+  ports:
+    - port: 6379
+      targetPort: 6379
+  selector:
+    app: redis
+{{- end }}

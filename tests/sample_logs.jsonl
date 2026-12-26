@@ -1,0 +1,8 @@
+{"timestamp": "2026-12-24T20:02:55.123Z", "service": "gateway", "level": "INFO", "correlation_id": "abc123", "message": "Request received: GET /api/stores/store-1/products"}
+{"timestamp": "2026-12-24T20:02:55.150Z", "service": "catalog", "level": "INFO", "correlation_id": "abc123", "message": "Cache miss, querying DB"}
+{"timestamp": "2026-12-24T20:02:55.200Z", "service": "inventory", "level": "ERROR", "correlation_id": "def456", "message": "reserve_stock: sold out for store-1/product-10"}
+{"timestamp": "2026-12-24T20:02:55.210Z", "service": "checkout", "level": "ERROR", "correlation_id": "def456", "message": "reservation_confirm_failed: inventory returned 409"}
+{"timestamp": "2026-12-24T20:02:55.250Z", "service": "payment", "level": "INFO", "correlation_id": "ghi789", "message": "Payment intent created: intent-xyz"}
+{"timestamp": "2026-12-24T20:03:00.100Z", "service": "inventory", "level": "ERROR", "correlation_id": "def456", "message": "reaper: released expired reservation res-999"}
+{"timestamp": "2026-12-24T20:03:05.000Z", "service": "checkout", "level": "ERROR", "correlation_id": "jkl012", "message": "payment_timeout: webhook not received within 30s"}
+{"timestamp": "2026-12-24T20:03:05.050Z", "service": "inventory", "level": "ERROR", "correlation_id": "jkl012", "message": "release_reservation: refunding stock for res-888"}
