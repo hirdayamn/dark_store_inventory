@@ -4,7 +4,7 @@ WORKDIR /app
 ENV PYTHONPATH=/app:/app/services
 ENV SERVICE_NAME=payment
 
-RUN pip install --no-cache-dir fastapi uvicorn "sqlalchemy[asyncio]" asyncpg redis pydantic-settings prometheus_client
+RUN pip install --no-cache-dir fastapi uvicorn "sqlalchemy[asyncio]" asyncpg redis pydantic-settings prometheus_client httpx
 
 COPY services/pkg ./services/pkg
 COPY services/payment/app ./services/payment/app
