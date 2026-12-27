@@ -12,6 +12,7 @@ from typing import Optional
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sqlalchemy import select
 
 from services.pkg.logger import configure_logging
 from services.pkg.correlation import CorrelationMiddleware
