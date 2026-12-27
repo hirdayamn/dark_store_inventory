@@ -251,11 +251,15 @@ class SeedStockRequest(BaseModel):
 async def seed_stock(req: SeedStockRequest):
     """Seed initial stock for a store/product (eval/testing only).
 
-    Sets on_hand directly — used by /api/eval/setup to pre-populate stock
-    before reserve/checkout flows.
+    Sets on_hand directly and emits an InventoryReserved outbox event so the
+    catalog read model updates via the event consumer.
     """
+    reservation_id = f"seed-{req.store_id}-{req.product_id}"
+    stream = f"inventory:store:{req.store_id}:product:{req.product_id}"
+
     async with SessionLocal() as session:
         async with session.begin():
+            # Upsert inventory_on_hand.
             from sqlalchemy.dialects.postgresql import insert as pg_insert
             stmt = (
                 pg_insert(InventoryOnHand)
@@ -271,6 +275,22 @@ async def seed_stock(req: SeedStockRequest):
                 )
             )
             await session.execute(stmt)
+
+            # Emit StockUpdated event so catalog consumer updates product_read.
+            session.add(
+                Outbox(
+                    aggregate_type="reservation",
+                    aggregate_id=reservation_id,
+                    event_type="StockUpdated",
+                    payload={
+                        "reservation_id": reservation_id,
+                        "store_id": req.store_id,
+                        "product_id": req.product_id,
+                        "on_hand": req.stock,
+                    },
+                    stream=stream,
+                )
+            )
 
     return {
         "store_id": req.store_id,
