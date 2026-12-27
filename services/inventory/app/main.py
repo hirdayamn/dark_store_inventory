@@ -21,7 +21,7 @@ from services.inventory.app.service import (
     confirm_reservation,
     release_reservation,
 )
-from services.inventory.app.models import InventoryOnHand
+from services.inventory.app.models import InventoryOnHand, Outbox
 from services.inventory.app.relay import run_relay
 from services.inventory.app.reaper import run_reaper
 from sqlalchemy import select
