@@ -66,9 +66,16 @@ services:
     environment:
       - PYTHONPATH=/app:/app/services
       - SERVICE_NAME=checkout
+      - CHECKOUT_DATABASE_URL=postgresql+asyncpg://blinkut:blinkut@postgres:5432/blinkut
+      - REDIS_URL=redis://redis:6379/0
+      - INVENTORY_SERVICE_URL=http://inventory:8000
+      - PAYMENT_SERVICE_URL=http://payment:8000
+      - CHECKOUT_WEBHOOK_URL=http://checkout:8000/api/payments/webhook
     depends_on:
       - postgres
       - redis
+      - inventory
+      - payment
     restart: unless-stopped
 
   payment:
@@ -80,7 +87,12 @@ services:
     environment:
       - PYTHONPATH=/app:/app/services
       - SERVICE_NAME=payment
+      - PAYMENT_DATABASE_URL=postgresql+asyncpg://blinkut:blinkut@postgres:5432/blinkut
+      - REDIS_URL=redis://redis:6379/0
+      - PAYMENT_WEBHOOK_SECRET=whsec_aiopen_r2_test
+      - CHECKOUT_WEBHOOK_URL=http://checkout:8000/api/payments/webhook
     depends_on:
+      - postgres
       - redis
     restart: unless-stopped
 
@@ -93,9 +105,12 @@ services:
     environment:
       - PYTHONPATH=/app:/app/services
       - SERVICE_NAME=notification
+      - REDIS_URL=redis://redis:6379/0
       - EVAL_MODE=1
+      - INVENTORY_SERVICE_URL=http://inventory:8000
     depends_on:
       - redis
+      - inventory
     restart: unless-stopped
 
 volumes:

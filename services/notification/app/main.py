@@ -9,6 +9,8 @@ import os
 from contextlib import asynccontextmanager
 from typing import Dict
 
+import httpx
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
@@ -26,6 +28,9 @@ STREAM_SCAN_INTERVAL_SECONDS = 30.0
 BATCH_SIZE = 50
 
 STREAM_PATTERNS = ["order:events", "payment:events", "inventory:store:*:product:*"]
+
+# Inventory service URL for seeding stock via eval setup
+INVENTORY_SERVICE_URL = os.getenv("INVENTORY_SERVICE_URL", "http://inventory:8000")
 
 _discovered_streams: Dict[str, bool] = {}
 _last_scan: float = 0.0
@@ -78,9 +83,31 @@ async def metrics():
 
 @app.post("/api/eval/setup", response_model=EvalSetupResponse)
 async def eval_setup(req: EvalSetupRequest):
-    """Seed stock and users for evaluation. Gated behind EVAL_MODE=1."""
+    """Seed stock and users for evaluation. Gated behind EVAL_MODE=1.
+
+    Seeds stock via the inventory service, then generates user tokens.
+    """
     if os.getenv("EVAL_MODE", "0") != "1":
         raise HTTPException(status_code=404, detail={"code": "not_found"})
+
+    # Seed stock via inventory service so reserve/checkout can find products.
+    try:
+        async with httpx.AsyncClient() as client:
+            await client.post(
+                f"{INVENTORY_SERVICE_URL}/api/stock/seed",
+                json={
+                    "store_id": req.store_id,
+                    "product_id": req.product_id,
+                    "stock": req.stock,
+                },
+                timeout=10.0,
+            )
+    except httpx.RequestError:
+        logger.exception("Failed to seed stock via inventory service")
+        raise HTTPException(
+            status_code=502,
+            detail={"code": "inventory_seed_failed", "message": "could not seed stock via inventory service"},
+        )
 
     seeded_users = []
     for user in req.users:

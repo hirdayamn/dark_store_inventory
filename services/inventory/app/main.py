@@ -239,3 +239,42 @@ async def stock_by_product(product_id: str):
         {"store_id": row.store_id, "on_hand": row.on_hand} for row in rows
     ]
     return {"product_id": product_id, "stores": stores}
+
+
+class SeedStockRequest(BaseModel):
+    store_id: str
+    product_id: str
+    stock: int
+
+
+@app.post("/api/stock/seed")
+async def seed_stock(req: SeedStockRequest):
+    """Seed initial stock for a store/product (eval/testing only).
+
+    Sets on_hand directly — used by /api/eval/setup to pre-populate stock
+    before reserve/checkout flows.
+    """
+    async with SessionLocal() as session:
+        async with session.begin():
+            from sqlalchemy.dialects.postgresql import insert as pg_insert
+            stmt = (
+                pg_insert(InventoryOnHand)
+                .values(
+                    store_id=req.store_id,
+                    product_id=req.product_id,
+                    on_hand=req.stock,
+                    version=0,
+                )
+                .on_conflict_do_update(
+                    constraint="inventory_on_hand_pkey",
+                    set_={"on_hand": req.stock, "version": 0},
+                )
+            )
+            await session.execute(stmt)
+
+    return {
+        "store_id": req.store_id,
+        "product_id": req.product_id,
+        "on_hand": req.stock,
+        "message": "stock seeded",
+    }
