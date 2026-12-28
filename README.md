@@ -78,13 +78,15 @@ Local Postgres and Redis are required to run the Python test suites directly:
 
 ## Local Run (Docker Compose)
 
+### Option A — Local via service ports
+
 ```bash
 # 1. Copy env defaults
 cp .env.example .env
 # (edit .env if needed)
 
 # 2. Start the full stack
-docker compose up -d
+docker compose -f deploy/docker-compose.yml up -d
 
 # 3. Verify health
 curl http://localhost:8000/health   # gateway
@@ -118,9 +120,44 @@ curl http://localhost:8003/api/orders/<order_id>
 curl http://localhost:8002/metrics   # Prometheus format
 ```
 
+### Option B — Public domain via nginx reverse proxy
+
+Replace `ct3f2.aiccloud.online` with your own domain. All traffic goes through nginx on port 443 (HTTPS) or 80 (HTTP).
+
+```bash
+# 1. Verify health via domain
+curl -k https://ct3f2.aiccloud.online/health   # gateway
+
+# 2. Seed stock via eval hook
+curl -k -X POST https://ct3f2.aiccloud.online/api/eval/setup \
+  -H "Content-Type: application/json" \
+  -d '{"store_id":"store-1","product_id":"product-hot","stock":50000,"users":[{"id":"u1"}]}'
+
+# 3. Check catalog
+curl -k https://ct3f2.aiccloud.online/api/stores/store-1/products
+
+# 4. Reserve stock
+curl -k -X POST https://ct3f2.aiccloud.online/api/cart/reserve \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: res-1" \
+  -d '{"store_id":"store-1","product_id":"product-hot","qty":1}'
+
+# 5. Checkout (requires Idempotency-Key)
+curl -k -X POST https://ct3f2.aiccloud.online/api/checkout \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: chk-1" \
+  -d '{"reservation_id":"<reservation_id_from_step_4>"}'
+
+# 6. Check order status (wait ~15s for payment webhook)
+curl -k https://ct3f2.aiccloud.online/api/orders/<order_id>
+
+# 7. View metrics
+curl -k https://ct3f2.aiccloud.online/metrics   # Prometheus format
+```
+
 Stop the stack:
 ```bash
-docker compose down
+docker compose -f deploy/docker-compose.yml down
 ```
 
 ---
